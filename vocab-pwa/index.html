@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#4338CA">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="單字簿">
+<meta name="description" content="智慧英文單字簿 — AI查字、手寫辨識、每日抽考、跨裝置同步">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<title>智慧單字簿</title>
+<style>
+:root {
+  --ink: #1a1625;
+  --ink2: #4a4560;
+  --ink3: #9490a8;
+  --surface: #ffffff;
+  --surface2: #f6f5fa;
+  --surface3: #eeecf7;
+  --accent: #4338CA;
+  --accent2: #6d63e8;
+  --accent-light: #edeaff;
+  --teal: #0d9488;
+  --teal-light: #ccfbf1;
+  --amber: #b45309;
+  --amber-light: #fef3c7;
+  --red: #dc2626;
+  --red-light: #fee2e2;
+  --green: #16a34a;
+  --green-light: #dcfce7;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow: 0 2px 12px rgba(67,56,202,0.08);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #f0eeff;
+    --ink2: #b8b3d4;
+    --ink3: #6b6788;
+    --surface: #16141f;
+    --surface2: #1e1b2e;
+    --surface3: #272440;
+    --accent: #7c73f0;
+    --accent2: #9d96f5;
+    --accent-light: #1e1b3a;
+    --teal: #2dd4bf;
+    --teal-light: #0d2e2b;
+    --amber: #fbbf24;
+    --amber-light: #2d2200;
+    --red: #f87171;
+    --red-light: #2d1010;
+    --green: #4ade80;
+    --green-light: #0d2d1a;
+    --shadow: 0 2px 12px rgba(0,0,0,0.3);
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--surface2);
+  color:var(--ink);
+  font-size:16px;
+  line-height:1.6;
+  padding-top:var(--safe-top);
+}
+button{font-family:'DM Sans',sans-serif;cursor:pointer}
+input{font-family:'DM Sans',sans-serif}
+
+/* Layout */
+.shell{display:flex;flex-direction:column;height:calc(100vh - var(--safe-top));max-width:480px;margin:0 auto;background:var(--surface);box-shadow:var(--shadow)}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 20px 10px;
+  border-bottom:1px solid var(--surface3);
+  background:var(--surface);
+}
+.topbar-logo{
+  font-family:'DM Serif Display',serif;
+  font-size:20px;color:var(--accent);
+  display:flex;align-items:center;gap:8px;
+  letter-spacing:-0.3px;
+}
+.topbar-logo svg{width:22px;height:22px;flex-shrink:0}
+.sync-pill{
+  display:flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:20px;
+  background:var(--surface2);
+  font-size:12px;color:var(--ink3);
+  border:1px solid var(--surface3);
+}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--teal);flex-shrink:0}
+.sync-dot.pulse{animation:pulse 1.2s infinite;background:var(--amber)}
+.sync-dot.err{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.scroll-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 20px 12px}
+.scroll-area::-webkit-scrollbar{display:none}
+
+/* Bottom nav */
+.bottom-nav{
+  display:flex;padding:8px 4px calc(8px + var(--safe-bottom));
+  background:var(--surface);
+  border-top:1px solid var(--surface3);
+}
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:6px 4px;border:none;background:transparent;
+  color:var(--ink3);font-size:11px;font-weight:400;
+  transition:color .15s;border-radius:var(--radius-sm);
+}
+.nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;flex-shrink:0}
+.nav-btn.on{color:var(--accent)}
+.nav-btn.on svg{stroke:var(--accent)}
+
+/* Cards */
+.card{
+  background:var(--surface);border:1px solid var(--surface3);
+  border-radius:var(--radius);padding:16px;margin-bottom:12px;
+}
+.card-title{font-size:13px;color:var(--ink3);font-weight:400;margin-bottom:10px;letter-spacing:.3px}
+
+/* Section */
+.sec{display:none}
+.sec.on{display:block}
+
+/* Search bar */
+.search-wrap{
+  display:flex;gap:8px;margin-bottom:12px;
+  background:var(--surface2);border:1.5px solid var(--surface3);
+  border-radius:var(--radius);padding:10px 14px;
+  transition:border-color .2s;
+}
+.search-wrap:focus-within{border-color:var(--accent)}
+.search-wrap input{
+  flex:1;border:none;background:transparent;
+  font-size:16px;color:var(--ink);outline:none;
+}
+.search-wrap input::placeholder{color:var(--ink3)}
+.search-wrap button{
+  background:var(--accent);color:#fff;border:none;
+  border-radius:var(--radius-sm);padding:6px 14px;
+  font-size:14px;font-weight:500;white-space:nowrap;
+  transition:background .15s;
+}
+.search-wrap button:hover{background:var(--accent2)}
+
+/* Canvas */
+.canvas-wrap{position:relative;margin-bottom:10px}
+canvas{
+  display:block;width:100%;height:140px;
+  border-radius:var(--radius);background:var(--surface2);
+  border:1.5px dashed var(--surface3);
+  cursor:crosshair;touch-action:none;
+}
+.canvas-hint{
+  text-align:center;font-size:12px;color:var(--ink3);margin-bottom:8px;
+}
+.canvas-btns{display:flex;gap:8px}
+.canvas-btns button{
+  flex:1;padding:9px;border-radius:var(--radius-sm);
+  border:1px solid var(--surface3);background:var(--surface2);
+  font-size:13px;color:var(--ink2);font-weight:400;
+  transition:all .15s;
+}
+.canvas-btns button:hover{background:var(--surface3)}
+.canvas-btns .primary-btn{background:var(--accent-light);border-color:var(--accent);color:var(--accent)}
+
+/* Result */
+.result-header{margin-bottom:14px}
+.result-word{
+  font-family:'DM Serif Display',serif;
+  font-size:32px;color:var(--accent);
+  letter-spacing:-0.5px;line-height:1.2;
+}
+.result-phonetic{font-size:14px;color:var(--ink3);margin-top:2px;font-weight:300}
+.speak-btn{
+  display:inline-flex;align-items:center;gap:5px;
+  margin-top:8px;padding:5px 12px;border-radius:20px;
+  border:1px solid var(--surface3);background:var(--surface2);
+  font-size:12px;color:var(--accent);cursor:pointer;
+  transition:all .15s;
+}
+.speak-btn:hover,.speak-btn.on{background:var(--accent-light);border-color:var(--accent)}
+.speak-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+.badges{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 14px}
+.badge{
+  padding:3px 9px;border-radius:20px;font-size:12px;font-weight:500;
+}
+.b-pos{background:var(--accent-light);color:var(--accent)}
+.b-lvl{background:var(--teal-light);color:var(--teal)}
+.b-freq{background:var(--amber-light);color:var(--amber)}
+
+.def-block{padding:10px 0;border-bottom:1px solid var(--surface3)}
+.def-block:last-child{border-bottom:none}
+.def-en{font-size:14px;font-weight:500;color:var(--ink);margin-bottom:2px}
+.def-zh{font-size:14px;color:var(--ink2);margin-bottom:6px}
+.def-ex{font-size:13px;color:var(--accent2);font-style:italic;margin-bottom:1px}
+.def-ex-zh{font-size:12px;color:var(--ink3);font-style:italic}
+
+.sec-label{font-size:12px;color:var(--ink3);margin:12px 0 6px;letter-spacing:.4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  padding:4px 11px;border-radius:20px;font-size:13px;
+  border:1px solid var(--surface3);background:var(--surface2);
+  color:var(--ink2);cursor:pointer;transition:all .15s;
+}
+.chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
+
+/* Example sentences */
+.eg-wrap{margin-top:12px}
+.eg-item{
+  padding:10px 12px;border-radius:var(--radius-sm);
+  background:var(--surface2);margin-bottom:7px;
+}
+.eg-level{
+  display:inline-block;padding:1px 7px;border-radius:10px;
+  font-size:11px;font-weight:500;margin-bottom:5px;
+}
+.eg-en{font-size:13px;color:var(--accent);font-style:italic;line-height:1.5}
+.eg-en-row{display:flex;align-items:flex-start;gap:6px}
+.eg-zh{font-size:12px;color:var(--ink3);margin-top:3px}
+.eg-speak{
+  background:transparent;border:none;padding:1px;
+  color:var(--ink3);flex-shrink:0;margin-top:1px;
+}
+.eg-speak svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+
+/* Action buttons */
+.action-row{display:flex;gap:8px;margin-top:14px}
+.btn-primary{
+  flex:1;padding:11px;border-radius:var(--radius-sm);
+  background:var(--accent);color:#fff;border:none;
+  font-size:14px;font-weight:500;transition:background .15s;
+}
+.btn-primary:hover{background:var(--accent2)}
+.btn-secondary{
+  flex:1;padding:11px;border-radius:var(--radius-sm);
+  background:var(--surface2);color:var(--ink2);
+  border:1px solid var(--surface3);font-size:14px;
+  transition:all .15s;
+}
+.btn-secondary:hover{background:var(--surface3)}
+
+/* Vocab list */
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filter-btn{
+  padding:5px 13px;border-radius:20px;font-size:13px;
+  border:1px solid var(--surface3);background:var(--surface2);
+  color:var(--ink2);cursor:pointer;transition:all .15s;
+}
+.filter-btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.vocab-item{
+  display:flex;align-items:center;padding:12px 0;
+  border-bottom:1px solid var(--surface3);gap:10px;
+}
+.vocab-item:last-child{border-bottom:none}
+.vi-info{flex:1;min-width:0}
+.vi-word{font-size:16px;font-weight:500;color:var(--accent);font-family:'DM Serif Display',serif;letter-spacing:-.3px}
+.vi-zh{font-size:13px;color:var(--ink3);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vi-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.mastery-tag{padding:3px 8px;border-radius:10px;font-size:11px;font-weight:500}
+.m-new{background:var(--amber-light);color:var(--amber)}
+.m-learning{background:var(--accent-light);color:var(--accent)}
+.m-mastered{background:var(--green-light);color:var(--green)}
+.icon-btn{
+  background:transparent;border:none;padding:5px;
+  color:var(--ink3);border-radius:6px;transition:all .15s;
+}
+.icon-btn:hover{background:var(--surface2);color:var(--ink)}
+.icon-btn.danger:hover{color:var(--red);background:var(--red-light)}
+.icon-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;display:block}
+
+/* Quiz */
+.quiz-header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.quiz-prog{
+  flex:1;height:5px;background:var(--surface3);border-radius:3px;overflow:hidden;
+}
+.quiz-prog-fill{height:100%;background:var(--accent);border-radius:3px;transition:width .3s}
+.quiz-score{font-size:13px;color:var(--ink3);white-space:nowrap}
+.quiz-word{
+  font-family:'DM Serif Display',serif;
+  font-size:34px;color:var(--accent);letter-spacing:-.5px;margin-bottom:4px;
+}
+.quiz-ph{font-size:13px;color:var(--ink3);margin-bottom:16px;font-weight:300}
+.quiz-q{font-size:16px;font-weight:500;margin-bottom:14px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{
+  padding:12px 10px;border-radius:var(--radius-sm);
+  border:1.5px solid var(--surface3);background:var(--surface2);
+  font-size:14px;text-align:left;color:var(--ink);
+  transition:all .15s;line-height:1.4;cursor:pointer;
+}
+.opt:hover:not(:disabled){border-color:var(--accent);background:var(--accent-light);color:var(--accent)}
+.opt.correct{border-color:var(--green);background:var(--green-light);color:var(--green)}
+.opt.wrong{border-color:var(--red);background:var(--red-light);color:var(--red)}
+
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat-box{
+  background:var(--surface2);border-radius:var(--radius-sm);
+  padding:12px;text-align:center;
+}
+.stat-n{font-size:24px;font-weight:500;color:var(--accent);font-family:'DM Serif Display',serif}
+.stat-l{font-size:12px;color:var(--ink3);margin-top:2px}
+.streak-row{display:flex;gap:5px;flex-wrap:wrap}
+.day-box{
+  width:34px;height:34px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:500;
+}
+.d-done{background:var(--accent);color:#fff}
+.d-today{background:var(--accent-light);border:2px solid var(--accent);color:var(--accent)}
+.d-miss{background:var(--surface3);color:var(--ink3)}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.bar-label{font-size:13px;color:var(--ink2);width:52px;flex-shrink:0}
+.bar-track{flex:1;height:7px;background:var(--surface3);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .5s}
+.bar-count{font-size:13px;font-weight:500;width:20px;text-align:right;flex-shrink:0}
+
+/* Loading / empty */
+.state-center{text-align:center;padding:2.5rem 1rem;color:var(--ink3);font-size:14px}
+.state-center .big-icon{font-size:36px;margin-bottom:10px;opacity:.4}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:calc(80px + var(--safe-bottom));left:50%;transform:translateX(-50%) translateY(12px);
+  background:var(--ink);color:var(--surface);
+  padding:9px 18px;border-radius:30px;
+  font-size:13px;font-weight:400;
+  opacity:0;pointer-events:none;
+  transition:opacity .2s,transform .2s;
+  white-space:nowrap;z-index:100;
+  max-width:calc(100vw - 40px);text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Firebase setup screen */
+.setup-screen{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:100vh;padding:2rem;text-align:center;
+  background:var(--surface);
+}
+.setup-screen h1{font-family:'DM Serif Display',serif;font-size:28px;color:var(--accent);margin-bottom:8px}
+.setup-screen p{font-size:14px;color:var(--ink2);margin-bottom:1.5rem;line-height:1.7}
+.setup-input{
+  width:100%;padding:11px 14px;border-radius:var(--radius-sm);
+  border:1.5px solid var(--surface3);background:var(--surface2);
+  font-size:14px;color:var(--ink);margin-bottom:10px;outline:none;
+  font-family:'DM Sans',sans-serif;
+  transition:border-color .2s;
+}
+.setup-input:focus{border-color:var(--accent)}
+.setup-btn{
+  width:100%;padding:12px;border-radius:var(--radius-sm);
+  background:var(--accent);color:#fff;border:none;
+  font-size:15px;font-weight:500;cursor:pointer;
+  transition:background .15s;margin-bottom:8px;
+  font-family:'DM Sans',sans-serif;
+}
+.setup-btn:hover{background:var(--accent2)}
+.setup-skip{
+  background:transparent;border:none;color:var(--ink3);
+  font-size:13px;cursor:pointer;text-decoration:underline;
+  font-family:'DM Sans',sans-serif;
+}
+.setup-note{
+  font-size:12px;color:var(--ink3);margin-top:1.5rem;
+  padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);
+  text-align:left;line-height:1.6;
+}
+.setup-note a{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<!-- Firebase setup screen (shown first time) -->
+<div id="setup-screen" class="setup-screen" style="display:none">
+  <svg width="48" height="48" viewBox="0 0 48 48" fill="none" style="margin-bottom:16px">
+    <rect width="48" height="48" rx="12" fill="#edeaff"/>
+    <path d="M14 34l5-14 5 8 4-6 6 12" stroke="#4338CA" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="34" cy="16" r="4" stroke="#4338CA" stroke-width="2"/>
+  </svg>
+  <h1>智慧單字簿</h1>
+  <p>輸入您的 Firebase 設定<br>即可啟用跨裝置同步</p>
+  <input class="setup-input" id="fb-api-key" placeholder="Firebase API Key" type="password">
+  <input class="setup-input" id="fb-project-id" placeholder="Firebase Project ID">
+  <input class="setup-input" id="fb-app-id" placeholder="Firebase App ID">
+  <button class="setup-btn" onclick="saveFirebaseConfig()">儲存並啟動同步</button>
+  <button class="setup-skip" onclick="skipSetup()">先略過，僅在本機使用</button>
+  <div class="setup-note">
+    📋 <strong>如何取得 Firebase 設定？</strong><br>
+    1. 前往 <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a><br>
+    2. 建立專案 → 新增 Web App<br>
+    3. 複製 apiKey、projectId、appId<br>
+    4. 在 Firestore Database 建立資料庫（測試模式）
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="main-app" class="shell" style="display:none">
+  <div id="toast" class="toast"></div>
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="topbar-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
+        <path d="M8 7h8M8 11h5"/>
+      </svg>
+      單字簿
+    </div>
+    <div class="sync-pill" onclick="manualSync()">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span id="sync-label">連線中</span>
+    </div>
+  </div>
+
+  <!-- Sections -->
+  <div class="scroll-area">
+
+    <!-- Lookup -->
+    <div id="sec-lookup" class="sec on">
+      <div class="search-wrap">
+        <input type="text" id="lookup-input" placeholder="輸入英文單字..." autocomplete="off" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter')lookupWord()">
+        <button onclick="lookupWord()">查詢</button>
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-title">✍️ 手寫辨識（支援 Apple Pencil）</div>
+        <div class="canvas-wrap">
+          <canvas id="hw-canvas" width="800" height="280"></canvas>
+        </div>
+        <p class="canvas-hint">在上方區域手寫英文單字</p>
+        <div class="canvas-btns">
+          <button onclick="recognizeHW()" class="primary-btn">辨識手寫</button>
+          <button onclick="clearCanvas()">清除</button>
+        </div>
+      </div>
+      <div id="lookup-result"></div>
+    </div>
+
+    <!-- Vocab -->
+    <div id="sec-vocab" class="sec">
+      <div class="filter-row">
+        <button class="filter-btn on" onclick="filterVocab('all',this)">全部</button>
+        <button class="filter-btn" onclick="filterVocab('new',this)">新加入</button>
+        <button class="filter-btn" onclick="filterVocab('learning',this)">學習中</button>
+        <button class="filter-btn" onclick="filterVocab('mastered',this)">已掌握</button>
+      </div>
+      <div class="card" id="vocab-list"></div>
+    </div>
+
+    <!-- Quiz -->
+    <div id="sec-quiz" class="sec">
+      <div class="card" id="quiz-area"></div>
+    </div>
+
+    <!-- Stats -->
+    <div id="sec-stats" class="sec">
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-n" id="st-total">0</div><div class="stat-l">總單字</div></div>
+        <div class="stat-box"><div class="stat-n" id="st-mastered">0</div><div class="stat-l">已掌握</div></div>
+        <div class="stat-box"><div class="stat-n" id="st-streak">7</div><div class="stat-l">連續天</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">本週打卡</div>
+        <div class="streak-row" id="streak-row"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">掌握度</div>
+        <div id="mastery-chart"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">詞性分佈</div>
+        <div id="pos-chart"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom nav -->
+  <nav class="bottom-nav">
+    <button class="nav-btn on" onclick="showTab('lookup',this)" aria-label="查單字">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      查單字
+    </button>
+    <button class="nav-btn" onclick="showTab('vocab',this)" aria-label="單字簿">
+      <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+      單字簿
+    </button>
+    <button class="nav-btn" onclick="showTab('quiz',this)" aria-label="每日抽考">
+      <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      抽考
+    </button>
+    <button class="nav-btn" onclick="showTab('stats',this)" aria-label="學習紀錄">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      紀錄
+    </button>
+  </nav>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, getDocs, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+window._fbModules = { initializeApp, getFirestore, doc, setDoc, getDoc, onSnapshot, collection, getDocs, deleteDoc };
+window._fbReady = true;
+window.dispatchEvent(new Event('firebase-ready'));
+</script>
+
+<script>
+const SEED = [
+  {id:'w1',word:'ephemeral',phonetic:'/ɪˈfem.ər.əl/',pos:'adj',level:'C1',freq:'rare',
+   defs:[{en:'Lasting for a very short time',zh:'短暫的；轉瞬即逝的',ex:'The ephemeral beauty of cherry blossoms draws millions each spring.',exZh:'櫻花短暫的美麗每年春天吸引數百萬人。'}],
+   related:['transient','fleeting','momentary'],mastery:'new',saved:Date.now()-86400000*3},
+  {id:'w2',word:'eloquent',phonetic:'/ˈel.ə.kwənt/',pos:'adj',level:'B2',freq:'common',
+   defs:[{en:'Fluent or persuasive in speaking or writing',zh:'口才流利的；有說服力的',ex:'She gave an eloquent speech that moved the audience.',exZh:'她發表了一篇感動全場的演講。'}],
+   related:['articulate','fluent','persuasive'],mastery:'learning',saved:Date.now()-86400000*2},
+  {id:'w3',word:'meticulous',phonetic:'/məˈtɪk.jə.ləs/',pos:'adj',level:'C1',freq:'common',
+   defs:[{en:'Very careful and precise',zh:'一絲不苟的；非常細心的',ex:'The meticulous researcher double-checked every data point.',exZh:'研究員仔細核查了每一個數據點。'}],
+   related:['thorough','precise','painstaking'],mastery:'mastered',saved:Date.now()-86400000},
+  {id:'w4',word:'resilience',phonetic:'/rɪˈzɪl.i.əns/',pos:'n',level:'B2',freq:'common',
+   defs:[{en:'The ability to recover quickly from difficulties',zh:'恢復力；韌性',ex:'Her resilience in the face of adversity inspired everyone.',exZh:'她面對逆境的韌性激勵了所有人。'}],
+   related:['toughness','endurance','grit'],mastery:'learning',saved:Date.now()},
+];
+
+const ANTHROPIC_KEY = 'USE_YOUR_KEY_OR_PROXY';
+let vocab = [];
+let db = null;
+let userId = null;
+let currentResultWord = null;
+let isDrawing = false, lastX = 0, lastY = 0;
+let quizSet = [], quizIdx = 0, quizScore = 0, quizAnswered = false;
+
+// ─── Init ───────────────────────────────────────────────
+function init() {
+  userId = localStorage.getItem('vb_user_id') || ('u_' + Math.random().toString(36).slice(2));
+  localStorage.setItem('vb_user_id', userId);
+
+  const fbConfig = getFirebaseConfig();
+  if (fbConfig) {
+    initFirebase(fbConfig);
+  } else {
+    document.getElementById('setup-screen').style.display = 'flex';
+  }
+}
+
+function getFirebaseConfig() {
+  const raw = localStorage.getItem('vb_fb_config');
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
+function saveFirebaseConfig() {
+  const apiKey = document.getElementById('fb-api-key').value.trim();
+  const projectId = document.getElementById('fb-project-id').value.trim();
+  const appId = document.getElementById('fb-app-id').value.trim();
+  if (!apiKey || !projectId || !appId) { alert('請填寫所有欄位'); return; }
+  const config = {
+    apiKey, projectId, appId,
+    authDomain: `${projectId}.firebaseapp.com`,
+    storageBucket: `${projectId}.appspot.com`,
+    messagingSenderId: '000000000000',
+  };
+  localStorage.setItem('vb_fb_config', JSON.stringify(config));
+  document.getElementById('setup-screen').style.display = 'none';
+  initFirebase(config);
+}
+window.saveFirebaseConfig = saveFirebaseConfig;
+
+function skipSetup() {
+  localStorage.setItem('vb_fb_config', 'skip');
+  document.getElementById('setup-screen').style.display = 'none';
+  startApp(false);
+}
+window.skipSetup = skipSetup;
+
+function initFirebase(config) {
+  if (config === 'skip') { startApp(false); return; }
+  const tryInit = () => {
+    if (!window._fbReady) { setTimeout(tryInit, 100); return; }
+    try {
+      const { initializeApp, getFirestore } = window._fbModules;
+      const app = initializeApp(config);
+      db = getFirestore(app);
+      startApp(true);
+    } catch (e) {
+      console.warn('Firebase init failed:', e);
+      startApp(false);
+    }
+  };
+  tryInit();
+}
+
+async function startApp(withFirebase) {
+  document.getElementById('main-app').style.display = 'flex';
+  if (withFirebase && db) {
+    setSyncStatus('pulse', '連線中');
+    await loadFromFirebase();
+    listenFirebase();
+  } else {
+    vocab = loadLocal() || SEED.map(w => ({...w}));
+    setSyncStatus('', '僅本機');
+    renderStats();
+  }
+}
+
+// ─── Firebase ────────────────────────────────────────────
+async function loadFromFirebase() {
+  const { collection, getDocs } = window._fbModules;
+  try {
+    const snap = await getDocs(collection(db, `users/${userId}/vocab`));
+    if (snap.empty) {
+      vocab = SEED.map(w => ({...w}));
+      await syncAllToFirebase();
+    } else {
+      vocab = [];
+      snap.forEach(d => vocab.push(d.data()));
+      vocab.sort((a, b) => b.saved - a.saved);
+    }
+    setSyncStatus('ok', '已同步');
+    renderStats();
+  } catch (e) {
+    vocab = loadLocal() || SEED.map(w => ({...w}));
+    setSyncStatus('err', '同步失敗');
+    renderStats();
+  }
+}
+
+function listenFirebase() {
+  const { collection, onSnapshot } = window._fbModules;
+  onSnapshot(collection(db, `users/${userId}/vocab`), snap => {
+    vocab = [];
+    snap.forEach(d => vocab.push(d.data()));
+    vocab.sort((a, b) => b.saved - a.saved);
+    setSyncStatus('ok', '已同步 ' + new Date().toLocaleTimeString('zh-TW', {hour:'2-digit',minute:'2-digit'}));
+    renderStats();
+    const activeFilter = document.querySelector('.filter-btn.on');
+    if (activeFilter && document.getElementById('sec-vocab').classList.contains('on')) {
+      const fMap = {'全部':'all','新加入':'new','學習中':'learning','已掌握':'mastered'};
+      renderVocab(fMap[activeFilter.textContent.trim()] || 'all');
+    }
+  }, err => { setSyncStatus('err', '同步失敗'); });
+}
+
+async function syncWordToFirebase(w) {
+  if (!db) { saveLocal(); return; }
+  const { doc, setDoc } = window._fbModules;
+  setSyncStatus('pulse', '同步中');
+  try {
+    await setDoc(doc(db, `users/${userId}/vocab`, w.id), w);
+    setSyncStatus('ok', '已同步');
+  } catch { setSyncStatus('err', '同步失敗'); saveLocal(); }
+}
+
+async function deleteWordFromFirebase(id) {
+  if (!db) { saveLocal(); return; }
+  const { doc, deleteDoc } = window._fbModules;
+  try {
+    await deleteDoc(doc(db, `users/${userId}/vocab`, id));
+  } catch { saveLocal(); }
+}
+
+async function syncAllToFirebase() {
+  for (const w of vocab) await syncWordToFirebase(w);
+}
+
+async function manualSync() {
+  if (!db) { showToast('未設定 Firebase，僅本機模式'); return; }
+  await loadFromFirebase();
+  showToast('✓ 同步完成');
+}
+window.manualSync = manualSync;
+
+function saveLocal() { try { localStorage.setItem('vb_vocab', JSON.stringify(vocab)); } catch {} }
+function loadLocal() { try { const r = localStorage.getItem('vb_vocab'); return r ? JSON.parse(r) : null; } catch { return null; } }
+
+// ─── UI helpers ──────────────────────────────────────────
+function setSyncStatus(state, label) {
+  const dot = document.getElementById('sync-dot');
+  const lbl = document.getElementById('sync-label');
+  dot.className = 'sync-dot' + (state === 'pulse' ? ' pulse' : state === 'err' ? ' err' : '');
+  lbl.textContent = label;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function showTab(id, el) {
+  document.querySelectorAll('.sec').forEach(s => s.classList.remove('on'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('on'));
+  document.getElementById('sec-' + id).classList.add('on');
+  el.classList.add('on');
+  if (id === 'vocab') renderVocab('all');
+  if (id === 'quiz') startQuiz();
+  if (id === 'stats') renderStats();
+}
+window.showTab = showTab;
+
+// ─── TTS ─────────────────────────────────────────────────
+function speak(text, btn) {
+  if (!text) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; u.rate = 0.88; u.pitch = 1;
+  const voices = window.speechSynthesis.getVoices();
+  const en = voices.find(v => v.lang.startsWith('en') && v.name.includes('Samantha'))
+          || voices.find(v => v.lang === 'en-US')
+          || voices.find(v => v.lang.startsWith('en'));
+  if (en) u.voice = en;
+  if (btn) { btn.classList.add('on'); u.onend = () => btn.classList.remove('on'); }
+  window.speechSynthesis.speak(u);
+}
+window.speak = speak;
+
+// ─── Lookup ──────────────────────────────────────────────
+async function callClaude(system, userMsg) {
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system,
+      messages: [{ role: 'user', content: userMsg }]
+    })
+  });
+  const data = await resp.json();
+  return data.content.map(c => c.text || '').join('').replace(/```json|```/g, '').trim();
+}
+
+async function lookupWord() {
+  const w = document.getElementById('lookup-input').value.trim();
+  if (!w) return;
+  const res = document.getElementById('lookup-result');
+  res.innerHTML = '<div class="state-center"><div class="big-icon">⏳</div>AI 查詢中...</div>';
+  try {
+    const raw = await callClaude(
+      `You are a bilingual English dictionary. Return ONLY valid JSON, no markdown, no extra text.
+Schema: {"word":"...","phonetic":"...","pos":"noun|verb|adj|adv|phrase","level":"A1|A2|B1|B2|C1|C2","frequency":"very common|common|uncommon|rare","definitions":[{"en":"English definition","zh":"繁體中文解釋","example":"English example sentence","exampleZh":"繁體中文翻譯"}],"related":["word1","word2","word3"],"synonyms":["s1","s2"],"antonyms":["a1","a2"]}`,
+      `Look up: "${w}"`
+    );
+    const d = JSON.parse(raw);
+    currentResultWord = d;
+    renderResult(d);
+  } catch (e) {
+    const preset = vocab.find(v => v.word.toLowerCase() === w.toLowerCase());
+    if (preset) { currentResultWord = preset; renderPresetResult(preset); }
+    else res.innerHTML = '<div class="card"><p style="color:var(--ink3);font-size:14px">查詢失敗，請確認網路或單字拼寫。</p></div>';
+  }
+}
+window.lookupWord = lookupWord;
+
+function renderResult(d) {
+  const posMap = {noun:'名詞',verb:'動詞',adj:'形容詞',adv:'副詞',phrase:'片語'};
+  const defsHtml = (d.definitions || []).map(def => `
+    <div class="def-block">
+      <div class="def-en">${def.en}</div><div class="def-zh">${def.zh}</div>
+      <div class="def-ex">${def.example || ''}</div>
+      <div class="def-ex-zh">${def.exampleZh || ''}</div>
+    </div>`).join('');
+  const chips = arr => (arr || []).map(r => `<span class="chip" onclick="quickLookup('${r}')">${r}</span>`).join('');
+  document.getElementById('lookup-result').innerHTML = `
+    <div class="card">
+      <div class="result-header">
+        <div class="result-word">${d.word}</div>
+        <div class="result-phonetic">${d.phonetic || ''}</div>
+        <button class="speak-btn" onclick="speak('${d.word}',this)">
+          <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/></svg>
+          朗讀發音
+        </button>
+      </div>
+      <div class="badges">
+        <span class="badge b-pos">${posMap[d.pos] || d.pos || ''}</span>
+        <span class="badge b-lvl">${d.level || ''}</span>
+        <span class="badge b-freq">${d.frequency || ''}</span>
+      </div>
+      ${defsHtml}
+      ${d.related?.length ? `<div class="sec-label">關聯字</div><div class="chips">${chips(d.related)}</div>` : ''}
+      ${d.synonyms?.length ? `<div class="sec-label">近義詞</div><div class="chips">${chips(d.synonyms)}</div>` : ''}
+      ${d.antonyms?.length ? `<div class="sec-label">反義詞</div><div class="chips">${chips(d.antonyms)}</div>` : ''}
+      <div id="eg-box"></div>
+      <div class="action-row">
+        <button class="btn-secondary" onclick="generateExamples('${d.word}')">💡 AI 生成例句</button>
+        <button class="btn-primary" onclick="saveWord(currentResultWord)">＋ 加入單字簿</button>
+      </div>
+    </div>`;
+}
+
+function renderPresetResult(d) {
+  const def = (d.defs || d.definitions || [{}])[0];
+  const posMap = {adj:'形容詞',n:'名詞',v:'動詞',adv:'副詞',noun:'名詞',verb:'動詞'};
+  const chips = arr => (arr || []).map(r => `<span class="chip" onclick="quickLookup('${r}')">${r}</span>`).join('');
+  document.getElementById('lookup-result').innerHTML = `
+    <div class="card">
+      <div class="result-header">
+        <div class="result-word">${d.word}</div>
+        <div class="result-phonetic">${d.phonetic || ''}</div>
+        <button class="speak-btn" onclick="speak('${d.word}',this)">
+          <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/></svg>
+          朗讀發音
+        </button>
+      </div>
+      <div class="badges">
+        <span class="badge b-pos">${posMap[d.pos] || d.pos || ''}</span>
+        <span class="badge b-lvl">${d.level || ''}</span>
+      </div>
+      <div class="def-block">
+        <div class="def-en">${def.en || ''}</div><div class="def-zh">${def.zh || ''}</div>
+        <div class="def-ex">${def.ex || def.example || ''}</div>
+        <div class="def-ex-zh">${def.exZh || def.exampleZh || ''}</div>
+      </div>
+      ${d.related?.length ? `<div class="sec-label">關聯字</div><div class="chips">${chips(d.related)}</div>` : ''}
+      <div id="eg-box"></div>
+      <div class="action-row">
+        <button class="btn-secondary" onclick="generateExamples('${d.word}')">💡 AI 生成例句</button>
+        <button class="btn-primary" onclick="saveWord(currentResultWord)">＋ 加入單字簿</button>
+      </div>
+    </div>`;
+}
+
+function quickLookup(w) { document.getElementById('lookup-input').value = w; lookupWord(); }
+window.quickLookup = quickLookup;
+
+// ─── Example sentences ───────────────────────────────────
+async function generateExamples(word) {
+  const box = document.getElementById('eg-box');
+  if (!box) return;
+  box.innerHTML = '<div style="padding:10px 0;font-size:13px;color:var(--ink3)">生成例句中...</div>';
+  try {
+    const raw = await callClaude(
+      `Generate 3 example sentences for an English word. Return ONLY a JSON array, no markdown.
+Format: [{"level":"A2","en":"sentence","zh":"繁體中文翻譯"},{"level":"B1",...},{"level":"B2",...}]`,
+      `Word: "${word}"`
+    );
+    const egs = JSON.parse(raw);
+    const lvlBg = {A2:'var(--teal-light)',B1:'var(--accent-light)',B2:'#e0f2fe',C1:'var(--amber-light)'};
+    const lvlFg = {A2:'var(--teal)',B1:'var(--accent)',B2:'#0369a1',C1:'var(--amber)'};
+    box.innerHTML = '<div class="eg-wrap">' + egs.map(e => `
+      <div class="eg-item">
+        <span class="eg-level" style="background:${lvlBg[e.level]||'var(--accent-light)'};color:${lvlFg[e.level]||'var(--accent)'}">${e.level}</span>
+        <div class="eg-en-row">
+          <div class="eg-en">${e.en}</div>
+          <button class="eg-speak" onclick="speak('${e.en.replace(/'/g,"\\'")}',this)" aria-label="朗讀">
+            <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>
+          </button>
+        </div>
+        <div class="eg-zh">${e.zh}</div>
+      </div>`).join('') + '</div>';
+  } catch {
+    box.innerHTML = '<div style="padding:8px 0;font-size:13px;color:var(--ink3)">例句生成失敗，請重試。</div>';
+  }
+}
+window.generateExamples = generateExamples;
+
+// ─── Save word ───────────────────────────────────────────
+async function saveWord(d) {
+  if (!d) return;
+  if (vocab.find(v => v.word === d.word)) { showToast('已在單字簿中：' + d.word); return; }
+  const def = (d.definitions || d.defs || [{}])[0];
+  const w = {
+    id: 'w' + Date.now(),
+    word: d.word,
+    phonetic: d.phonetic || '',
+    pos: d.pos || '',
+    level: d.level || '',
+    freq: d.frequency || d.freq || '',
+    defs: [{ en: def.en || '', zh: def.zh || '', ex: def.example || def.ex || '', exZh: def.exampleZh || def.exZh || '' }],
+    related: d.related || [],
+    mastery: 'new',
+    saved: Date.now()
+  };
+  vocab.unshift(w);
+  await syncWordToFirebase(w);
+  saveLocal();
+  showToast('✓ 已加入單字簿：' + w.word);
+  renderStats();
+}
+window.saveWord = saveWord;
+
+// ─── Vocab list ──────────────────────────────────────────
+function filterVocab(filter, el) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('on'));
+  el.classList.add('on');
+  renderVocab(filter);
+}
+window.filterVocab = filterVocab;
+
+function renderVocab(filter) {
+  const mLabel = {new:'新加入',learning:'學習中',mastered:'已掌握'};
+  const mClass = {new:'m-new',learning:'m-learning',mastered:'m-mastered'};
+  const items = filter === 'all' ? vocab : vocab.filter(v => v.mastery === filter);
+  const list = document.getElementById('vocab-list');
+  if (!items.length) { list.innerHTML = '<div class="state-center"><div class="big-icon">📖</div>尚無單字</div>'; return; }
+  list.innerHTML = items.map(v => `
+    <div class="vocab-item">
+      <div class="vi-info">
+        <div class="vi-word">${v.word}</div>
+        <div class="vi-zh">${(v.defs && v.defs[0]) ? v.defs[0].zh : ''}</div>
+      </div>
+      <div class="vi-actions">
+        <span class="mastery-tag ${mClass[v.mastery] || 'm-new'}">${mLabel[v.mastery] || '新加入'}</span>
+        <button class="icon-btn" onclick="speak('${v.word}',this)" aria-label="朗讀 ${v.word}">
+          <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>
+        </button>
+        <button class="icon-btn danger" onclick="deleteWord('${v.id}')" aria-label="刪除 ${v.word}">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+        </button>
+      </div>
+    </div>`).join('');
+}
+
+async function deleteWord(id) {
+  vocab = vocab.filter(v => v.id !== id);
+  await deleteWordFromFirebase(id);
+  saveLocal();
+  const activeFilter = document.querySelector('.filter-btn.on');
+  const fMap = {'全部':'all','新加入':'new','學習中':'learning','已掌握':'mastered'};
+  renderVocab(fMap[activeFilter?.textContent.trim()] || 'all');
+  renderStats();
+}
+window.deleteWord = deleteWord;
+
+// ─── Quiz ────────────────────────────────────────────────
+function startQuiz() {
+  quizSet = [...vocab].sort(() => Math.random() - 0.5).slice(0, Math.min(5, vocab.length));
+  quizIdx = 0; quizScore = 0; quizAnswered = false;
+  renderQuiz();
+}
+
+function renderQuiz() {
+  const area = document.getElementById('quiz-area');
+  if (!quizSet.length) { area.innerHTML = '<div class="state-center"><div class="big-icon">🧩</div>請先加入單字才能抽考</div>'; return; }
+  if (quizIdx >= quizSet.length) {
+    const pct = Math.round(quizScore / quizSet.length * 100);
+    area.innerHTML = `<div style="text-align:center;padding:1.5rem 0">
+      <div style="font-size:44px;margin-bottom:12px">${pct >= 80 ? '🏆' : pct >= 60 ? '👍' : '📚'}</div>
+      <p style="font-size:20px;font-weight:500;margin-bottom:8px;font-family:'DM Serif Display',serif">測驗完成</p>
+      <p style="font-size:36px;font-weight:500;color:var(--accent);font-family:'DM Serif Display',serif;margin-bottom:4px">${pct}%</p>
+      <p style="font-size:14px;color:var(--ink3);margin-bottom:1.5rem">${quizScore} / ${quizSet.length} 答對</p>
+      <button class="btn-primary" style="max-width:200px;margin:0 auto;display:block" onclick="startQuiz()">再測一次</button>
+    </div>`;
+    syncAllToFirebase();
+    return;
+  }
+  const q = quizSet[quizIdx];
+  const others = vocab.filter(v => v.word !== q.word).sort(() => Math.random() - 0.5).slice(0, 3);
+  const opts = [...others, q].sort(() => Math.random() - 0.5);
+  const prog = Math.round((quizIdx / quizSet.length) * 100);
+  area.innerHTML = `
+    <div class="quiz-header">
+      <span style="font-size:13px;color:var(--ink3)">${quizIdx + 1}/${quizSet.length}</span>
+      <div class="quiz-prog"><div class="quiz-prog-fill" style="width:${prog}%"></div></div>
+      <span class="quiz-score">${quizScore} 答對</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+      <div class="quiz-word">${q.word}</div>
+      <button class="speak-btn" onclick="speak('${q.word}',this)" style="margin:0">
+        <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>
+      </button>
+    </div>
+    <div class="quiz-ph">${q.phonetic || ''}</div>
+    <p class="quiz-q">這個單字的中文意思是？</p>
+    <div class="opts">
+      ${opts.map(o => {
+        const zh = (o.defs && o.defs[0]) ? o.defs[0].zh : '—';
+        return `<button class="opt" onclick="answerQuiz(this,'${o.word}','${q.word}')">${zh}</button>`;
+      }).join('')}
+    </div>`;
+}
+
+async function answerQuiz(btn, chosen, correct) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  document.querySelectorAll('.opt').forEach(b => b.disabled = true);
+  const q = quizSet[quizIdx];
+  const correctZh = (q.defs && q.defs[0]) ? q.defs[0].zh : '—';
+  if (chosen === correct) {
+    btn.classList.add('correct');
+    quizScore++;
+    speak(correct);
+    const wi = vocab.findIndex(v => v.word === correct);
+    if (wi >= 0) { if (vocab[wi].mastery === 'new') vocab[wi].mastery = 'learning'; else if (vocab[wi].mastery === 'learning') vocab[wi].mastery = 'mastered'; }
+  } else {
+    btn.classList.add('wrong');
+    document.querySelectorAll('.opt').forEach(b => { if (b.textContent === correctZh) b.classList.add('correct'); });
+    const wi = vocab.findIndex(v => v.word === correct);
+    if (wi >= 0 && vocab[wi].mastery === 'mastered') vocab[wi].mastery = 'learning';
+  }
+  setTimeout(() => { quizIdx++; quizAnswered = false; renderQuiz(); }, 950);
+}
+window.answerQuiz = answerQuiz;
+
+// ─── Stats ───────────────────────────────────────────────
+function renderStats() {
+  document.getElementById('st-total').textContent = vocab.length;
+  document.getElementById('st-mastered').textContent = vocab.filter(v => v.mastery === 'mastered').length;
+  const days = ['一','二','三','四','五','六','日'];
+  const today = new Date().getDay();
+  const streak = document.getElementById('streak-row');
+  if (streak) streak.innerHTML = days.map((d, i) => {
+    const cls = i < (today === 0 ? 6 : today - 1) ? 'd-done' : i === (today === 0 ? 6 : today - 1) ? 'd-today' : 'd-miss';
+    return `<div class="day-box ${cls}">${d}</div>`;
+  }).join('');
+  const mc = {new: 0, learning: 0, mastered: 0};
+  vocab.forEach(v => mc[v.mastery] = (mc[v.mastery] || 0) + 1);
+  const total = vocab.length || 1;
+  const mChart = document.getElementById('mastery-chart');
+  if (mChart) mChart.innerHTML = [['新加入', mc.new, '#f59e0b'],['學習中', mc.learning, 'var(--accent)'],['已掌握', mc.mastered, '#16a34a']].map(([l,c,col]) => `
+    <div class="bar-row">
+      <span class="bar-label">${l}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(c/total*100)}%;background:${col}"></div></div>
+      <span class="bar-count">${c}</span>
+    </div>`).join('');
+  const posMap = {adj:'形容詞',n:'名詞',v:'動詞',adv:'副詞',noun:'名詞',verb:'動詞',phrase:'片語'};
+  const posCount = {};
+  vocab.forEach(v => { const p = posMap[v.pos] || v.pos || '其他'; posCount[p] = (posCount[p] || 0) + 1; });
+  const colors = ['var(--accent)','var(--teal)','#f59e0b','#db2777','#7c3aed'];
+  const pChart = document.getElementById('pos-chart');
+  if (pChart) pChart.innerHTML = Object.entries(posCount).map(([p, c], i) => `
+    <div class="bar-row">
+      <span class="bar-label">${p}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(c/total*100)}%;background:${colors[i%colors.length]}"></div></div>
+      <span class="bar-count">${c}</span>
+    </div>`).join('');
+}
+
+// ─── Handwriting canvas ──────────────────────────────────
+const canvas = document.getElementById('hw-canvas');
+const ctx = canvas.getContext('2d');
+ctx.strokeStyle = '#4338CA'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+function getPos(e) {
+  const r = canvas.getBoundingClientRect();
+  const sx = canvas.width / r.width, sy = canvas.height / r.height;
+  if (e.touches) return { x: (e.touches[0].clientX - r.left) * sx, y: (e.touches[0].clientY - r.top) * sy };
+  return { x: (e.clientX - r.left) * sx, y: (e.clientY - r.top) * sy };
+}
+canvas.addEventListener('mousedown', e => { isDrawing = true; const p = getPos(e); lastX = p.x; lastY = p.y; });
+canvas.addEventListener('mousemove', e => { if (!isDrawing) return; const p = getPos(e); ctx.beginPath(); ctx.moveTo(lastX, lastY); ctx.lineTo(p.x, p.y); ctx.stroke(); lastX = p.x; lastY = p.y; });
+canvas.addEventListener('mouseup', () => isDrawing = false);
+canvas.addEventListener('mouseleave', () => isDrawing = false);
+canvas.addEventListener('touchstart', e => { e.preventDefault(); isDrawing = true; const p = getPos(e); lastX = p.x; lastY = p.y; }, { passive: false });
+canvas.addEventListener('touchmove', e => { e.preventDefault(); if (!isDrawing) return; const p = getPos(e); ctx.beginPath(); ctx.moveTo(lastX, lastY); ctx.lineTo(p.x, p.y); ctx.stroke(); lastX = p.x; lastY = p.y; }, { passive: false });
+canvas.addEventListener('touchend', () => isDrawing = false);
+function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+window.clearCanvas = clearCanvas;
+
+async function recognizeHW() {
+  const dataUrl = canvas.toDataURL('image/png');
+  const base64 = dataUrl.split(',')[1];
+  const res = document.getElementById('lookup-result');
+  res.innerHTML = '<div class="state-center"><div class="big-icon">🔍</div>辨識手寫中...</div>';
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 50,
+        messages: [{ role: 'user', content: [
+          { type: 'image', source: { type: 'base64', media_type: 'image/png', data: base64 } },
+          { type: 'text', text: 'This shows a handwritten English word on a canvas. Read it carefully and respond with ONLY the recognized English word, nothing else. No punctuation, no explanation.' }
+        ]}]
+      })
+    });
+    const data = await resp.json();
+    const recognized = data.content.map(c => c.text || '').join('').trim().replace(/[^a-zA-Z\s'-]/g, '');
+    if (recognized) {
+      document.getElementById('lookup-input').value = recognized;
+      clearCanvas();
+      lookupWord();
+    } else {
+      res.innerHTML = '<div class="card"><p style="color:var(--ink3);font-size:14px">無法辨識，請重試或手動輸入。</p></div>';
+    }
+  } catch {
+    res.innerHTML = '<div class="card"><p style="color:var(--ink3);font-size:14px">辨識失敗，請手動輸入。</p></div>';
+  }
+}
+window.recognizeHW = recognizeHW;
+
+// ─── Boot ────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>

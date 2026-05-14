@@ -1,0 +1,206 @@
+# 智慧單字簿 PWA — 部署說明
+
+## 檔案結構
+
+```
+vocab-pwa/
+├── index.html          ← 主程式（所有功能）
+├── manifest.json       ← PWA 設定
+├── sw.js               ← Service Worker（離線支援）
+├── generate-icons.js   ← 圖示產生腳本
+├── icons/
+│   ├── icon-192.png    ← App 圖示（需先產生）
+│   └── icon-512.png    ← App 圖示（需先產生）
+└── 部署說明.md          ← 本文件
+```
+
+---
+
+## 步驟一：產生 App 圖示
+
+```bash
+npm install canvas
+node generate-icons.js
+```
+
+> 如果安裝 canvas 有問題，可以用任何 192×192 和 512×512 的 PNG
+> 圖片放到 icons/ 資料夾，命名為 icon-192.png 和 icon-512.png。
+
+---
+
+## 步驟二：設定 Firebase（跨裝置同步）
+
+### 2-1 建立 Firebase 專案
+
+1. 前往 https://console.firebase.google.com
+2. 點「新增專案」→ 輸入名稱（例如 vocab-app）→ 建立
+3. 左側選單 → **Firestore Database** → 「建立資料庫」
+4. 選擇「**以測試模式啟動**」（30天免費測試，之後可設規則）
+5. 選擇離您最近的伺服器位置（例如 asia-east1 台灣）
+
+### 2-2 取得設定值
+
+1. 齒輪圖示 → 「專案設定」
+2. 向下滾到「您的應用程式」→ 點「</> Web」
+3. 輸入 App 暱稱 → 「註冊應用程式」
+4. 複製以下三個值：
+
+```
+apiKey:     "AIzaSy..."
+projectId:  "vocab-app-xxxxx"
+appId:      "1:123456:web:abcdef"
+```
+
+### 2-3 在 App 中輸入設定
+
+第一次開啟 App 時會出現設定畫面，貼上上述三個值後點「儲存並啟動同步」。
+
+> 設定會儲存在瀏覽器本機，下次不需重新輸入。
+
+---
+
+## 步驟三：部署到網路
+
+### 方案 A：Vercel（最簡單，推薦）
+
+1. 前往 https://vercel.com → 免費註冊
+2. 點「Add New Project」→ 選「Browse」上傳整個 vocab-pwa 資料夾
+   （或先把資料夾推到 GitHub，再從 GitHub 匯入）
+3. 直接部署，取得網址例如：`https://vocab-app.vercel.app`
+
+### 方案 B：GitHub Pages（完全免費）
+
+```bash
+# 1. 在 GitHub 建立新 repository（例如 vocab-pwa）
+# 2. 上傳所有檔案
+# 3. Settings → Pages → Source 選 main branch
+# 網址會是：https://你的帳號.github.io/vocab-pwa/
+```
+
+### 方案 C：本機測試
+
+```bash
+# 需要 HTTPS 才能安裝 PWA，本機用以下方式：
+npx serve .
+# 或
+python3 -m http.server 8080
+# 然後開啟 http://localhost:8080
+```
+
+> ⚠️ PWA 安裝功能需要 HTTPS，localhost 是例外可以使用。
+> 部署到 Vercel / GitHub Pages 都會自動提供 HTTPS。
+
+---
+
+## 步驟四：在各裝置安裝 PWA
+
+### iPhone / iPad（Safari）
+1. 用 Safari 開啟您的網址
+2. 點底部分享按鈕 **□↑**
+3. 向下滑 → 「**加入主畫面**」
+4. 點「新增」→ App 出現在桌面
+
+### Android（Chrome）
+1. 用 Chrome 開啟網址
+2. 右上角選單 → 「**安裝應用程式**」或「加到主畫面」
+
+### Mac / Windows（Chrome 或 Edge）
+1. 網址列右側出現安裝圖示 ⊕
+2. 點擊 → 「安裝」
+3. App 出現在應用程式清單中
+
+---
+
+## 跨裝置同步說明
+
+```
+iPhone ──┐
+iPad ────┼── Firebase Firestore ──── 即時同步
+Mac ─────┘
+```
+
+- 每台裝置第一次開啟時需輸入相同的 Firebase 設定
+- 之後單字簿、掌握度、學習進度**即時同步**
+- 離線時可繼續使用，網路恢復後自動補同步
+
+---
+
+## 設定 AI 查字功能（選填）
+
+App 預設透過 Claude.ai 的 Artifacts 環境呼叫 AI。
+若部署為獨立 PWA，需要建立一個簡單的 Proxy 伺服器來保護 API Key。
+
+### 快速 Proxy（Vercel Serverless Function）
+
+在專案根目錄建立 `api/claude.js`：
+
+```javascript
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return res.status(405).end();
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': process.env.ANTHROPIC_API_KEY,
+      'anthropic-version': '2023-06-01',
+    },
+    body: JSON.stringify(req.body),
+  });
+  const data = await response.json();
+  res.json(data);
+}
+```
+
+在 Vercel 設定環境變數 `ANTHROPIC_API_KEY`，
+然後在 index.html 中把 API 網址改為 `/api/claude`。
+
+---
+
+## Firebase 安全規則（正式上線前設定）
+
+在 Firebase Console → Firestore → 規則，貼上：
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/vocab/{wordId} {
+      allow read, write: if request.auth == null
+        && userId.matches('u_[a-z0-9]+');
+    }
+  }
+}
+```
+
+> 目前使用隨機 userId 而非登入帳號，適合個人使用。
+> 如需多帳號隔離，可日後加入 Firebase Authentication。
+
+---
+
+## 常見問題
+
+**Q: PWA 裝好後，AI 查字沒有反應？**
+A: 獨立 PWA 模式下需要設定 Proxy，請參考上方「設定 AI 查字功能」。
+
+**Q: Firebase 同步顯示失敗？**
+A: 確認 Firestore 已建立且為測試模式。若超過30天測試期，需在 Firebase Console 更新安全規則。
+
+**Q: 如何在新裝置存取同一個單字簿？**
+A: 用相同的 Firebase 設定值（apiKey、projectId、appId）即可存取同一份資料。
+
+**Q: 離線時可以用嗎？**
+A: 可以。Service Worker 會快取 App 介面，離線時仍可瀏覽單字簿和進行抽考。AI 查字需要網路連線。
+
+---
+
+## 技術規格
+
+| 項目 | 說明 |
+|------|------|
+| 框架 | 純 HTML + CSS + JavaScript（無需建置工具）|
+| AI | Claude claude-sonnet-4-20250514（查字、例句、手寫辨識）|
+| 同步 | Firebase Firestore（即時）|
+| 離線 | Service Worker + Cache API |
+| 字型 | DM Serif Display + DM Sans（Google Fonts）|
+| 安裝 | PWA（iOS Safari / Android Chrome / 桌面瀏覽器）|
+| 費用 | Firebase Spark 免費方案足夠個人使用 |
